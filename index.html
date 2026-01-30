@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHAMPI Sees You 👀</title>
+  <style>
+    :root {
+      --blue: #0a1aff;
+      --pink: #ff6fae;
+      --bg: #f6f8ff;
+      --card: #ffffff;
+      --text: #1f2937;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      display: flex; justify-content: center;
+    }
+    .app {
+      width: 100%; max-width: 420px; padding: 16px;
+    }
+    header {
+      background: linear-gradient(135deg, var(--blue), var(--pink));
+      color: white; padding: 20px; border-radius: 20px;
+      margin-bottom: 16px;
+    }
+    header h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+    header p { margin: 6px 0 0; font-size: 14px; opacity: 0.9; }
+
+    .card {
+      background: var(--card); border-radius: 18px; padding: 16px;
+      margin-bottom: 14px; box-shadow: 0 8px 20px rgba(0,0,0,.06);
+    }
+    .progress {
+      height: 14px; background: #e5e7eb; border-radius: 999px; overflow: hidden;
+      margin: 8px 0;
+    }
+    .progress-bar {
+      height: 100%; background: linear-gradient(90deg, var(--blue), var(--pink));
+      width: 0%; transition: width .3s ease;
+    }
+    .stats { font-size: 14px; display: flex; justify-content: space-between; }
+
+    button {
+      width: 100%; padding: 12px; border-radius: 14px;
+      border: none; background: var(--blue); color: white;
+      font-size: 16px; cursor: pointer;
+    }
+    button.secondary { background: var(--pink); margin-top: 8px; }
+
+    label { font-size: 14px; display: block; margin-top: 8px; }
+    input {
+      width: 100%; padding: 10px; border-radius: 12px;
+      border: 1px solid #d1d5db; margin-top: 4px;
+    }
+
+    .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .day {
+      aspect-ratio: 1/1; border-radius: 10px; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      background: #eef2ff; cursor: pointer;
+    }
+    .day.active { background: var(--blue); color: white; }
+    .day.miss { background: #fecaca; color: #7f1d1d; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>𝘾𝙃𝘼𝙈𝙋𝙄 𝙎𝙚𝙚𝙨 𝙔𝙤𝙪 👀🫆</h1>
+      <p>Dorm Stay Tracker • มินิมอลแต่จริงจัง 🐰</p>
+    </header>
+
+    <div class="card">
+      <div class="stats">
+        <span>อยู่แล้ว: <b id="count">0</b> วัน</span>
+        <span>เหลืออีก: <b id="remain">20</b> วัน</span>
+      </div>
+      <div class="progress">
+        <div class="progress-bar" id="progress"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📅 เลือกวันที่อยู่หอ</h3>
+      <div class="days" id="days"></div>
+    </div>
+
+    <div class="card">
+      <h3>🚪 กรอกเวลาออก–เข้า (กรณีไม่อยู่)</h3>
+      <label>เวลาออก</label>
+      <input type="datetime-local" id="outTime" />
+      <label>เวลาเข้า</label>
+      <input type="datetime-local" id="inTime" />
+      <button class="secondary" onclick="saveLog()">บันทึกการไม่อยู่</button>
+    </div>
+
+    <div class="card">
+      <button onclick="exportImage()">📤 Export เป็นรูป (ส่งหอ)</button>
+    </div>
+  </div>
+
+<script>
+  const daysEl = document.getElementById('days');
+  const countEl = document.getElementById('count');
+  const remainEl = document.getElementById('remain');
+  const progressEl = document.getElementById('progress');
+
+  const state = JSON.parse(localStorage.getItem('champi')) || {};
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  function render() {
+    daysEl.innerHTML = '';
+    let count = 0;
+    for (let d = 1; d <= daysInMonth; d++) {
+      const key = `${year}-${month+1}-${d}`;
+      const div = document.createElement('div');
+      div.className = 'day';
+      div.textContent = d;
+      if (state[key] === 'stay') {
+        div.classList.add('active'); count++;
+      }
+      div.onclick = () => {
+        state[key] = state[key] === 'stay' ? null : 'stay';
+        localStorage.setItem('champi', JSON.stringify(state));
+        render();
+      };
+      daysEl.appendChild(div);
+    }
+    countEl.textContent = count;
+    remainEl.textContent = Math.max(20 - count, 0);
+    progressEl.style.width = Math.min((count / 20) * 100, 100) + '%';
+  }
+
+  function saveLog() {
+    const outT = document.getElementById('outTime').value;
+    const inT = document.getElementById('inTime').value;
+    if (!outT || !inT) return alert('กรอกเวลาให้ครบก่อนนะ');
+    alert(`บันทึกแล้ว\nออก: ${outT}\nเข้า: ${inT}`);
+  }
+
+  function exportImage() {
+    alert('เวอร์ชันถัดไปจะใช้ html2canvas เพื่อ Export เป็นรูป/PDF');
+  }
+
+  render();
+</script>
+</body>
+</html>
